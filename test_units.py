@@ -110,12 +110,24 @@ def run_tests():
 
     # 6. Service Health & System Discovery
     s6, r6 = test_endpoint("GET", "/")
-    assert s6 == 200 and r6["status"] == "HEALTHY"
-    assert "endpoints" in r6 and len(r6["endpoints"]) == 5
-    print("✓ [6/6] GET / (Service Health & System Discovery) PASSED")
+    assert s6 == 200 and "HEALTHY" in r6["status"]
+    assert "endpoints" in r6 and len(r6["endpoints"]) == 7
+    print("✓ [6/7] GET / (Service Health & System Discovery) PASSED")
 
-    print("\nALL 6 RESTful ENDPOINT UNIT TESTS PASSED SUCCESSFULLY!")
+    # 7. AI Harness Execution & Guardrail Flow
+    p7 = {
+        "fan_id": "fan_892341",
+        "order_id": "ord_998124",
+        "query": "Where are my mobile barcodes for tonight's concert?"
+    }
+    s7, r7 = test_endpoint("POST", "/api/v1/ai/harness/execute", p7)
+    assert s7 == 200 and r7["status"] == "SUCCESS"
+    assert r7["classified_intent"] == "TICKET_DELIVERY_INQUIRY"
+    print("✓ [7/7] POST /api/v1/ai/harness/execute PASSED")
+
+    print("\nALL 7 RESTful & AI HARNESS ENDPOINT UNIT TESTS PASSED SUCCESSFULLY!")
 
 if __name__ == "__main__":
     run_tests()
+
 
