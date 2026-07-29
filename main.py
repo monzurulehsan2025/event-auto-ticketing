@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
-Event Ticketing Customer Support MVP Backend
-============================================
-Serves 5 RESTful API endpoints for AI Support, Deflection, Triage, Agent Tooling, and Operational Analytics.
-Includes distributed request tracing (Trace ID, Span ID, latency telemetry, and structured tracing logs).
+Event Ticketing Customer Support MVP Backend with AI Harness
+============================================================
+Serves RESTful API endpoints for AI Support, Deflection, Triage, Agent Tooling, Operational Analytics,
+and includes an AI Harness layer for agent tool execution, safety guardrails, and benchmark evaluation.
 Supports standard Python execution (`python3 main.py`).
 """
 
@@ -14,6 +14,8 @@ import uuid
 from datetime import datetime, timezone
 from http.server import HTTPServer, BaseHTTPRequestHandler
 from urllib.parse import urlparse
+
+from ai_harness import default_harness
 
 # Define hardcoded realistic datasets for Event Fan Support operations
 
@@ -126,15 +128,19 @@ DATASETS = {
     }
 }
 
+# Register tools with AI Harness
+default_harness.register_tool("ai_conversations", lambda payload: dict(DATASETS["ai_conversations"]))
+default_harness.register_tool("exchange_eligibility", lambda payload: dict(DATASETS["exchange_eligibility"]))
+default_harness.register_tool("triage_ticket", lambda payload: dict(DATASETS["triage"]))
+default_harness.register_tool("agent_escalations", lambda payload: dict(DATASETS["escalations"]))
+
 
 class FanSupportRequestHandler(BaseHTTPRequestHandler):
-    """HTTP Request Handler with Distributed Tracing & Telemetry."""
+    """HTTP Request Handler with Distributed Tracing & AI Harness Execution."""
 
     def _init_trace_context(self):
         """Extract or generate distributed trace_id and span_id."""
         self.start_time = time.time()
-        
-        # Propagate existing trace_id if sent in header, else generate new
         incoming_trace = self.headers.get("X-Trace-Id") if hasattr(self, "headers") and self.headers else None
         self.trace_id = incoming_trace if incoming_trace else f"trc_{uuid.uuid4().hex[:12]}"
         self.span_id = f"spn_{uuid.uuid4().hex[:8]}"
@@ -146,7 +152,6 @@ class FanSupportRequestHandler(BaseHTTPRequestHandler):
         latency_ms = round((time.time() - self.start_time) * 1000, 2)
         timestamp_iso = datetime.now(timezone.utc).isoformat()
         
-        # Attach tracing metadata to response payload
         payload = dict(data)
         payload["_trace"] = {
             "trace_id": self.trace_id,
@@ -160,8 +165,6 @@ class FanSupportRequestHandler(BaseHTTPRequestHandler):
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "Content-Type, X-Trace-Id, X-Span-Id")
-        
-        # Inject tracing response headers
         self.send_header("X-Trace-Id", self.trace_id)
         self.send_header("X-Span-Id", self.span_id)
         self.send_header("X-Response-Time-Ms", str(latency_ms))
@@ -170,7 +173,6 @@ class FanSupportRequestHandler(BaseHTTPRequestHandler):
         response_body = json.dumps(payload, indent=2)
         self.wfile.write(response_body.encode("utf-8"))
 
-        # Log structured trace line
         print(f"[{timestamp_iso}] [TRACE trace_id={self.trace_id} span_id={self.span_id}] "
               f"{self.command} {self.path} -> {status_code} ({latency_ms}ms)")
 
@@ -190,18 +192,23 @@ class FanSupportRequestHandler(BaseHTTPRequestHandler):
 
         if parsed_path == "/":
             self._send_json_response(200, {
-                "service": "Event Customer Support Engine API",
+                "service": "Event Customer Support Engine API & AI Harness",
                 "status": "HEALTHY",
                 "endpoints": [
                     "POST /api/v1/support/ai-conversations",
                     "POST /api/v1/self-service/ticket-exchange/eligibility",
                     "POST /api/v1/ai/triage",
                     "POST /api/v1/agent/escalations",
-                    "GET  /api/v1/support/metrics/summary"
+                    "GET  /api/v1/support/metrics/summary",
+                    "POST /api/v1/ai/harness/execute",
+                    "GET  /api/v1/ai/harness/benchmarks"
                 ]
             })
         elif parsed_path == "/api/v1/support/metrics/summary":
             self._send_json_response(200, DATASETS["metrics_summary"])
+        elif parsed_path == "/api/v1/ai/harness/benchmarks":
+            eval_results = default_harness.run_benchmark_evals()
+            self._send_json_response(200, eval_results)
         else:
             self._send_json_response(404, {"error": "Endpoint not found", "path": parsed_path})
 
@@ -242,6 +249,10 @@ class FanSupportRequestHandler(BaseHTTPRequestHandler):
                 resp["session_id"] = request_body.get("session_id")
             self._send_json_response(200, resp)
 
+        elif parsed_path == "/api/v1/ai/harness/execute":
+            harness_result = default_harness.execute_harness_flow(request_body)
+            self._send_json_response(200, harness_result)
+
         else:
             self._send_json_response(404, {"error": "Endpoint not found", "path": parsed_path})
 
@@ -249,7 +260,7 @@ class FanSupportRequestHandler(BaseHTTPRequestHandler):
 def run_server(port: int = 8000):
     server_address = ("", port)
     httpd = HTTPServer(server_address, FanSupportRequestHandler)
-    print(f"🚀 Event Customer Support Engine with Distributed Tracing running at http://localhost:{port}/")
+    print(f"🚀 Event Customer Support Engine & AI Harness running at http://localhost:{port}/")
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:

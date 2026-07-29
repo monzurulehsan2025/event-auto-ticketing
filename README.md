@@ -13,6 +13,7 @@ This service provides an end-to-end fan support architecture for live event tick
 3. **AI Support Triage & Urgent Routing**: Classifies customer sentiment and venue locality to auto-route critical P0 venue gate emergencies directly to Tier-3 support queues.
 4. **Agent Workspace Handoff**: Packages fan transaction history, risk profiles, and 1-click fulfillment playbooks for human support experts.
 5. **Real-Time Support Metrics**: Delivers telemetry on deflection percentages, CSAT scores, AI resolution speeds, and helpdesk health.
+6. **AI Agent Harness & Guardrails**: Provides safety guardrails (PII masking, venue emergency fast-tracking), tool selection loops, and automated accuracy benchmarks.
 
 ---
 
@@ -20,6 +21,7 @@ This service provides an end-to-end fan support architecture for live event tick
 
 - **Language**: Python 3
 - **Framework**: Standard Python HTTP REST Server (`http.server`) & FastAPI-compatible API design.
+- **AI Agent Harness**: Embedded harness layer (`ai_harness.py`) managing tool registries, PII scrubbing guardrails, intent classification, and benchmark evaluations.
 - **Distributed Tracing**: Automatic `trace_id` (`trc_...`) & `span_id` (`spn_...`) generation, trace header propagation (`X-Trace-Id`), latency telemetry (`X-Response-Time-Ms`), and structured console logging.
 - **Port**: Defaults to `8000` (`http://localhost:8000`).
 - **Dependencies**: Standard Library only (Zero external package dependencies required).
