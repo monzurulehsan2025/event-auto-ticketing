@@ -105,9 +105,16 @@ def run_tests():
     # 5. Metrics Summary
     s5, r5 = test_endpoint("GET", "/api/v1/support/metrics/summary")
     assert s5 == 200 and r5["metrics"]["deflection_rate_pct"] == 72.0
-    print("✓ [5/5] GET /api/v1/support/metrics/summary PASSED")
+    print("✓ [5/6] GET /api/v1/support/metrics/summary PASSED")
 
-    print("\nALL 5 RESTful ENDPOINT UNIT TESTS PASSED SUCCESSFULLY!")
+    # 6. Service Health & System Discovery
+    s6, r6 = test_endpoint("GET", "/")
+    assert s6 == 200 and r6["status"] == "HEALTHY"
+    assert "endpoints" in r6 and len(r6["endpoints"]) == 5
+    print("✓ [6/6] GET / (Service Health & System Discovery) PASSED")
+
+    print("\nALL 6 RESTful ENDPOINT UNIT TESTS PASSED SUCCESSFULLY!")
 
 if __name__ == "__main__":
     run_tests()
+
