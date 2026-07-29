@@ -3,11 +3,15 @@
 Event Ticketing Customer Support MVP Backend
 ============================================
 Serves 5 RESTful API endpoints for AI Support, Deflection, Triage, Agent Tooling, and Operational Analytics.
+Includes distributed request tracing (Trace ID, Span ID, latency telemetry, and structured tracing logs).
 Supports standard Python execution (`python3 main.py`).
 """
 
 import json
 import sys
+import time
+import uuid
+from datetime import datetime, timezone
 from http.server import HTTPServer, BaseHTTPRequestHandler
 from urllib.parse import urlparse
 
@@ -124,26 +128,64 @@ DATASETS = {
 
 
 class FanSupportRequestHandler(BaseHTTPRequestHandler):
-    """HTTP Request Handler providing Event Fan Support REST API endpoints."""
+    """HTTP Request Handler with Distributed Tracing & Telemetry."""
+
+    def _init_trace_context(self):
+        """Extract or generate distributed trace_id and span_id."""
+        self.start_time = time.time()
+        
+        # Propagate existing trace_id if sent in header, else generate new
+        incoming_trace = self.headers.get("X-Trace-Id") if hasattr(self, "headers") and self.headers else None
+        self.trace_id = incoming_trace if incoming_trace else f"trc_{uuid.uuid4().hex[:12]}"
+        self.span_id = f"spn_{uuid.uuid4().hex[:8]}"
 
     def _send_json_response(self, status_code: int, data: dict):
+        if not hasattr(self, "trace_id"):
+            self._init_trace_context()
+            
+        latency_ms = round((time.time() - self.start_time) * 1000, 2)
+        timestamp_iso = datetime.now(timezone.utc).isoformat()
+        
+        # Attach tracing metadata to response payload
+        payload = dict(data)
+        payload["_trace"] = {
+            "trace_id": self.trace_id,
+            "span_id": self.span_id,
+            "timestamp": timestamp_iso,
+            "latency_ms": latency_ms
+        }
+
         self.send_response(status_code)
         self.send_header("Content-Type", "application/json")
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, X-Trace-Id, X-Span-Id")
+        
+        # Inject tracing response headers
+        self.send_header("X-Trace-Id", self.trace_id)
+        self.send_header("X-Span-Id", self.span_id)
+        self.send_header("X-Response-Time-Ms", str(latency_ms))
         self.end_headers()
-        response_body = json.dumps(data, indent=2)
+
+        response_body = json.dumps(payload, indent=2)
         self.wfile.write(response_body.encode("utf-8"))
 
+        # Log structured trace line
+        print(f"[{timestamp_iso}] [TRACE trace_id={self.trace_id} span_id={self.span_id}] "
+              f"{self.command} {self.path} -> {status_code} ({latency_ms}ms)")
+
     def do_OPTIONS(self):
+        self._init_trace_context()
         self.send_response(200)
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, X-Trace-Id, X-Span-Id")
+        self.send_header("X-Trace-Id", self.trace_id)
+        self.send_header("X-Span-Id", self.span_id)
         self.end_headers()
 
     def do_GET(self):
+        self._init_trace_context()
         parsed_path = urlparse(self.path).path
 
         if parsed_path == "/":
@@ -164,6 +206,7 @@ class FanSupportRequestHandler(BaseHTTPRequestHandler):
             self._send_json_response(404, {"error": "Endpoint not found", "path": parsed_path})
 
     def do_POST(self):
+        self._init_trace_context()
         parsed_path = urlparse(self.path).path
         content_length = int(self.headers.get("Content-Length", 0))
 
@@ -206,7 +249,7 @@ class FanSupportRequestHandler(BaseHTTPRequestHandler):
 def run_server(port: int = 8000):
     server_address = ("", port)
     httpd = HTTPServer(server_address, FanSupportRequestHandler)
-    print(f"🚀 Event Customer Support Engine running at http://localhost:{port}/")
+    print(f"🚀 Event Customer Support Engine with Distributed Tracing running at http://localhost:{port}/")
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:

@@ -20,6 +20,7 @@ This service provides an end-to-end fan support architecture for live event tick
 
 - **Language**: Python 3
 - **Framework**: Standard Python HTTP REST Server (`http.server`) & FastAPI-compatible API design.
+- **Distributed Tracing**: Automatic `trace_id` (`trc_...`) & `span_id` (`spn_...`) generation, trace header propagation (`X-Trace-Id`), latency telemetry (`X-Response-Time-Ms`), and structured console logging.
 - **Port**: Defaults to `8000` (`http://localhost:8000`).
 - **Dependencies**: Standard Library only (Zero external package dependencies required).
 

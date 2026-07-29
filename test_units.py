@@ -66,7 +66,8 @@ def run_tests():
     }
     s1, r1 = test_endpoint("POST", "/api/v1/support/ai-conversations", p1)
     assert s1 == 200 and r1["deflected"] is True
-    print("✓ [1/5] POST /api/v1/support/ai-conversations PASSED")
+    assert "_trace" in r1 and r1["_trace"]["trace_id"].startswith("trc_")
+    print("✓ [1/6] POST /api/v1/support/ai-conversations PASSED (Trace ID:", r1["_trace"]["trace_id"], ")")
 
     # 2. Exchange Eligibility
     p2 = {
