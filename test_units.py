@@ -67,7 +67,7 @@ def run_tests():
     s1, r1 = test_endpoint("POST", "/api/v1/support/ai-conversations", p1)
     assert s1 == 200 and r1["deflected"] is True
     assert "_trace" in r1 and r1["_trace"]["trace_id"].startswith("trc_")
-    print("✓ [1/8] POST /api/v1/support/ai-conversations PASSED (Trace ID:", r1["_trace"]["trace_id"], ")")
+    print("✓ [1/9] POST /api/v1/support/ai-conversations PASSED (Trace ID:", r1["_trace"]["trace_id"], ")")
 
     # 2. Exchange Eligibility
     p2 = {
@@ -78,7 +78,7 @@ def run_tests():
     }
     s2, r2 = test_endpoint("POST", "/api/v1/self-service/ticket-exchange/eligibility", p2)
     assert s2 == 200 and r2["is_eligible"] is True
-    print("✓ [2/8] POST /api/v1/self-service/ticket-exchange/eligibility PASSED")
+    print("✓ [2/9] POST /api/v1/self-service/ticket-exchange/eligibility PASSED")
 
     # 3. AI Triage
     p3 = {
@@ -90,7 +90,7 @@ def run_tests():
     }
     s3, r3 = test_endpoint("POST", "/api/v1/ai/triage", p3)
     assert s3 == 200 and r3["urgency"] == "CRITICAL_P0"
-    print("✓ [3/8] POST /api/v1/ai/triage PASSED")
+    print("✓ [3/9] POST /api/v1/ai/triage PASSED")
 
     # 4. Escalations
     p4 = {
@@ -101,18 +101,18 @@ def run_tests():
     }
     s4, r4 = test_endpoint("POST", "/api/v1/agent/escalations", p4)
     assert s4 == 200 and r4["status"] == "ASSIGNED"
-    print("✓ [4/8] POST /api/v1/agent/escalations PASSED")
+    print("✓ [4/9] POST /api/v1/agent/escalations PASSED")
 
     # 5. Metrics Summary
     s5, r5 = test_endpoint("GET", "/api/v1/support/metrics/summary")
     assert s5 == 200 and r5["metrics"]["deflection_rate_pct"] == 72.0
-    print("✓ [5/8] GET /api/v1/support/metrics/summary PASSED")
+    print("✓ [5/9] GET /api/v1/support/metrics/summary PASSED")
 
     # 6. Service Health & System Discovery
     s6, r6 = test_endpoint("GET", "/")
     assert s6 == 200 and "HEALTHY" in r6["status"]
     assert "endpoints" in r6 and len(r6["endpoints"]) == 7
-    print("✓ [6/8] GET / (Service Health & System Discovery) PASSED")
+    print("✓ [6/9] GET / (Service Health & System Discovery) PASSED")
 
     # 7. AI Harness Execution & Guardrail Flow
     p7 = {
@@ -123,15 +123,22 @@ def run_tests():
     s7, r7 = test_endpoint("POST", "/api/v1/ai/harness/execute", p7)
     assert s7 == 200 and r7["status"] == "SUCCESS"
     assert r7["classified_intent"] == "TICKET_DELIVERY_INQUIRY"
-    print("✓ [7/8] POST /api/v1/ai/harness/execute PASSED")
+    print("✓ [7/9] POST /api/v1/ai/harness/execute PASSED")
 
     # 8. AI Harness Benchmarks Evaluation
     s8, r8 = test_endpoint("GET", "/api/v1/ai/harness/benchmarks")
     assert s8 == 200 and r8["total_benchmarks"] == 3
     assert r8["pass_rate_pct"] == 100.0
-    print("✓ [8/8] GET /api/v1/ai/harness/benchmarks PASSED")
+    print("✓ [8/9] GET /api/v1/ai/harness/benchmarks PASSED")
 
-    print("\nALL 8 RESTful & AI HARNESS ENDPOINT UNIT TESTS PASSED SUCCESSFULLY!")
+    # 9. Invalid Route & 404 Error Handling
+    s9, r9 = test_endpoint("GET", "/api/v1/unknown/endpoint")
+    assert s9 == 404 and r9["error"] == "Endpoint not found"
+    assert r9["path"] == "/api/v1/unknown/endpoint"
+    assert "_trace" in r9
+    print("✓ [9/9] GET /api/v1/unknown/endpoint (404 Error Handling) PASSED")
+
+    print("\nALL 9 RESTful & AI HARNESS ENDPOINT UNIT TESTS PASSED SUCCESSFULLY!")
 
 if __name__ == "__main__":
     run_tests()
