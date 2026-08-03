@@ -35,11 +35,11 @@ def run_tests():
     time.sleep(1.5)  # Allow server time to bind and listen
     
     tests_passed = 0
-    total_tests = 6
+    total_tests = 7
     
     try:
         # Test 1: POST /api/v1/support/ai-conversations
-        print("\n[Test 1/6] Testing POST /api/v1/support/ai-conversations ...")
+        print("\n[Test 1/7] Testing POST /api/v1/support/ai-conversations ...")
         payload_1 = {
             "fan_id": "fan_892341",
             "order_id": "ord_998124",
@@ -55,7 +55,7 @@ def run_tests():
         tests_passed += 1
 
         # Test 2: POST /api/v1/self-service/ticket-exchange/eligibility
-        print("\n[Test 2/6] Testing POST /api/v1/self-service/ticket-exchange/eligibility ...")
+        print("\n[Test 2/7] Testing POST /api/v1/self-service/ticket-exchange/eligibility ...")
         payload_2 = {
             "fan_id": "fan_892341",
             "order_id": "ord_998124",
@@ -70,7 +70,7 @@ def run_tests():
         tests_passed += 1
 
         # Test 3: POST /api/v1/ai/triage
-        print("\n[Test 3/6] Testing POST /api/v1/ai/triage ...")
+        print("\n[Test 3/7] Testing POST /api/v1/ai/triage ...")
         payload_3 = {
             "ticket_id": "sup_tk_40912",
             "fan_id": "fan_441029",
@@ -86,7 +86,7 @@ def run_tests():
         tests_passed += 1
 
         # Test 4: POST /api/v1/agent/escalations
-        print("\n[Test 4/6] Testing POST /api/v1/agent/escalations ...")
+        print("\n[Test 4/7] Testing POST /api/v1/agent/escalations ...")
         payload_4 = {
             "session_id": "sess_7718293",
             "fan_id": "fan_892341",
@@ -105,7 +105,7 @@ def run_tests():
         tests_passed += 1
 
         # Test 5: GET /api/v1/support/metrics/summary
-        print("\n[Test 5/6] Testing GET /api/v1/support/metrics/summary ...")
+        print("\n[Test 5/7] Testing GET /api/v1/support/metrics/summary ...")
         status, res5 = make_request("GET", "/api/v1/support/metrics/summary")
         assert status == 200, f"Expected status 200, got {status}"
         assert res5["metrics"]["deflection_rate_pct"] == 72.0
@@ -113,12 +113,27 @@ def run_tests():
         tests_passed += 1
 
         # Test 6: GET / (Root Service Health & Discovery)
-        print("\n[Test 6/6] Testing GET / (Root Service Health & Discovery) ...")
+        print("\n[Test 6/7] Testing GET / (Root Service Health & Discovery) ...")
         status, res6 = make_request("GET", "/")
         assert status == 200, f"Expected status 200, got {status}"
         assert res6["status"] == "HEALTHY"
-        assert len(res6["endpoints"]) == 5
+        assert len(res6["endpoints"]) == 7
         print(" -> PASSED! Root Health Service Status:", res6["status"])
+        tests_passed += 1
+
+        # Test 7: POST /api/v1/ai/harness/execute
+        print("\n[Test 7/7] Testing POST /api/v1/ai/harness/execute ...")
+        payload_7 = {
+            "fan_id": "fan_892341",
+            "order_id": "ord_998124",
+            "query": "Where are my mobile barcodes for tonight's concert?"
+        }
+        status, res7 = make_request("POST", "/api/v1/ai/harness/execute", payload_7)
+        assert status == 200, f"Expected status 200, got {status}"
+        assert res7["status"] == "SUCCESS"
+        assert res7["classified_intent"] == "TICKET_DELIVERY_INQUIRY"
+        assert res7["deflected"] is True
+        print(" -> PASSED! AI Harness classified intent:", res7["classified_intent"])
         tests_passed += 1
 
     finally:
